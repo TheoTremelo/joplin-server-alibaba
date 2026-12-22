@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DATABASE}
+    # Tuned for a 1 GiB host: small cache, few connections
+    command: >
+      postgres -c shared_buffers=64MB -c max_connections=20
+      -c work_mem=2MB -c maintenance_work_mem=32MB -c effective_cache_size=256MB
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    mem_limit: 200m
+    networks: [backend]
+
+  app:
+    image: joplin/server:3.7.6   # pinned: upgrades are a deliberate step
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_PORT: 22300
+      APP_BASE_URL: ${APP_BASE_URL}
+      DB_CLIENT: pg
+      POSTGRES_HOST: db
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_DATABASE: ${POSTGRES_DATABASE}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    mem_limit: 450m
+    networks: [backend, frontend]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:               # the only published ports of the stack
+      - "80:80"          # ACME HTTP-01 challenge + redirect to HTTPS
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro,Z   # Z = private SELinux label
+      - caddy_data:/data                         # certificates, must persist
+      - caddy_config:/config
+    mem_limit: 96m
+    networks: [frontend]
+
+networks:
+  backend:
+    internal: true       # no route to the internet: PostgreSQL is unreachable from outside
+  frontend: {}
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

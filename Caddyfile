@@ -1,0 +1,12 @@
+{
+    email admin@example.com
+}
+
+joplin.example.com {
+    encode zstd gzip
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        -Server
+    }
+    reverse_proxy app:22300
+}
