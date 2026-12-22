@@ -184,16 +184,7 @@ Reloading the policy generates a fresh event while `auditd` is running, which pr
 
 > Final status (22 December 2026): after a 72-hour observation window in permissive mode with zero AVC or USER\_AVC denials, the system was switched to enforcing and rebooted. After the reboot, SELinux is enforcing (current mode and config file), selinux=0 is absent from the kernel command line, and the Docker stack (Joplin Server, PostgreSQL, Caddy, running as container\_t with Docker’s selinux-enabled option), SSH, the nightly backup job and the Alibaba Cloud agents all work, still with zero denials.
 
-## How other clouds handle it
 
-| Provider and image | SELinux by default | Documents the `selinux=0` step? |
-| --- | --- | --- |
-| Alibaba Cloud, ECS/SAS Linux public images | Disabled ([blog, 2019](https://www.alibabacloud.com/blog/selinux-usage-in-alibaba-cloud-ecs_594556)) | No ([enable guide](https://www.alibabacloud.com/help/en/ecs/user-guide/enable-or-disable-selinux)) |
-| Huawei Cloud, AlmaLinux / Rocky 9 | Disabled (implied by a dedicated guide) | Yes ([guide](https://support.huaweicloud.com/intl/en-us/bestpractice-ecs/ecs_bp_0534.html)) |
-| AWS, Amazon Linux 2023 | Enabled, permissive ([docs](https://docs.aws.amazon.com/linux/al2023/ug/default-SELinux-modes-states.html)) | Not needed |
-| AWS, RHEL and Rocky (WorkSpaces Applications) | Enabled, enforcing ([docs](https://docs.aws.amazon.com/appstream2/latest/developerguide/selinux.html)) | Not needed |
-
-Huawei’s guide includes `grubby --update-kernel ALL --remove-args selinux`, but goes straight to enforcing without the permissive step Red Hat recommends.
 
 ### Alibaba’s documentation contradicts itself
 
@@ -205,10 +196,8 @@ My reading, not an official statement: the procedure was written for EL7/EL8, wh
 
 ## Takeaways
 
-- **A cloud image is never neutral.** Check `/proc/cmdline`, `sysctl` and `free -m` on any new instance: the provider’s defaults are tuned for its fleet, not your workload.
 - **On Alibaba Cloud EL9 images, re-enabling SELinux takes one extra command:** `grubby --update-kernel ALL --remove-args selinux`.
-- **Verify the effective state, not the declared one.** A config file is an intention; `getenforce` is a fact.
-- **Before trusting “zero denials”, prove the logging chain works.**
+
 
 ## Reported to Alibaba Cloud
 
