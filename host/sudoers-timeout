@@ -1,0 +1,2 @@
+# /etc/sudoers.d/20-<user>   (always edit with: sudo visudo -f /etc/sudoers.d/20-<user>)
+Defaults:<user> timestamp_timeout=30
