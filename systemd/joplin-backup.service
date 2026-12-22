@@ -1,0 +1,10 @@
+[Unit]
+Description=Joplin PostgreSQL backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/joplin-backup.sh
+Nice=10
+IOSchedulingClass=idle
